@@ -8,8 +8,13 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    1757549173441UserDetailModal: typeof import('./src/components/admin/1757549173441-UserDetailModal.vue')['default']
+    1757549185051UserEditModal: typeof import('./src/components/admin/1757549185051-UserEditModal.vue')['default']
+    1757549231382UserEditModal: typeof import('./src/components/admin/1757549231382-UserEditModal.vue')['default']
     AAvatar: typeof import('ant-design-vue/es')['Avatar']
     AButton: typeof import('ant-design-vue/es')['Button']
+    ACard: typeof import('ant-design-vue/es')['Card']
+    ACardMeta: typeof import('ant-design-vue/es')['CardMeta']
     ACheckbox: typeof import('ant-design-vue/es')['Checkbox']
     ACol: typeof import('ant-design-vue/es')['Col']
     ADatePicker: typeof import('ant-design-vue/es')['DatePicker']
@@ -20,6 +25,7 @@ declare module 'vue' {
     AMenu: typeof import('ant-design-vue/es')['Menu']
     AMenuItem: typeof import('ant-design-vue/es')['MenuItem']
     AModal: typeof import('ant-design-vue/es')['Modal']
+    APopconfirm: typeof import('ant-design-vue/es')['Popconfirm']
     ARow: typeof import('ant-design-vue/es')['Row']
     ASelect: typeof import('ant-design-vue/es')['Select']
     ASelectOption: typeof import('ant-design-vue/es')['SelectOption']
@@ -35,6 +41,7 @@ declare module 'vue' {
     IconTooling: typeof import('./src/components/icons/IconTooling.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    UserDeleteModal: typeof import('./src/components/admin/UserDeleteModal.vue')['default']
     UserDetailModal: typeof import('./src/components/admin/UserDetailModal.vue')['default']
     UserEditModal: typeof import('./src/components/admin/UserEditModal.vue')['default']
   }
