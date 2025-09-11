@@ -72,6 +72,10 @@ export const useUserStore = defineStore('users', () => {
     try {
       const offset = (page - 1) * size
       const response = await adminGetUsers(offset, size)
+      if (response?.data?.err_message === "akses ditolak") {
+        window.location.href = '/user/dashboard'
+        return message.error("Akses ditolak. Silakan login kembali.")
+      }
       if (response?.data) {
         const transformedUsers = response.data.map((user: any, index: number) => ({
           _id: user._id || `user-${index}`,
