@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { useAuthLogin, useAuthRegister } from '@/services/auth/auth.service'
+import { authLogin, authRegister } from '@/services/auth/auth.service'
 import type { RegistrationForm } from '@/types/auth'
 
 export interface AuthUser {
@@ -14,19 +13,16 @@ export interface AuthUser {
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  // State
   const user = ref<AuthUser | null>(null)
   const token = ref<string | null>(localStorage.getItem('bullion_token'))
   const isLoading = ref(false)
   const loginError = ref<string | null>(null)
   const registerError = ref<string | null>(null)
 
-  // Computed
   const isAuthenticated = computed(() => !!token.value && !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
   const userDisplayName = computed(() => user.value?.name || user.value?.email || 'User')
 
-  // Actions
   const setToken = (newToken: string) => {
     token.value = newToken
     localStorage.setItem('bullion_token', newToken)
@@ -47,28 +43,22 @@ export const useAuthStore = defineStore('auth', () => {
     loginError.value = null
 
     try {
-      // Hash password
       const hashedPassword = await hashPassword(credentials.password)
-
-      const loginMutation = useAuthLogin()
-      const response = await loginMutation.mutateAsync({
+      const response = await authLogin({
         email: credentials.email,
         password: hashedPassword
       })
 
       if (response?.data?.token) {
         setToken(response.data.token)
-
-        // Set user data from response or create default admin user
         const userData: AuthUser = {
-          id: response.data.user?.id || '1',
+          id: response.data.user?.id,
           email: credentials.email,
-          name: response.data.user?.name || 'Admin User',
+          name: response.data.user?.name,
           role: 'admin',
           avatar: response.data.user?.avatar
         }
         setUser(userData)
-
         message.success('Login berhasil!')
         return { success: true, user: userData }
       } else {
@@ -86,27 +76,39 @@ export const useAuthStore = defineStore('auth', () => {
   const register = async (userData: RegistrationForm) => {
     isLoading.value = true
     registerError.value = null
-
     try {
-      const registerMutation = useAuthRegister()
-
-      const payload = {
-        first_name: userData.firstName,
-        last_name: userData.lastName,
-        gender: userData.gender,
-        date_of_birth: userData.birthDate?.format?.('YYYY-MM-DD') || (typeof userData.birthDate === 'string' ? userData.birthDate : ''),
-        email: userData.email,
-        phone: userData.phone,
-        address: userData.address,
-        photo: userData.profilePhoto,
-        password: userData.password
+      const hashedPassword = await hashPassword(userData.password)
+      const formData = new FormData()
+      formData.append('first_name', userData.firstName)
+      formData.append('last_name', userData.lastName)
+      formData.append('gender', userData.gender)
+      formData.append('date_of_birth', (() => {
+        const bd = userData.birthDate as any
+        if (!bd) return ''
+        if (typeof bd === 'string') return new Date(bd).toISOString()
+        if (bd instanceof Date) return bd.toISOString()
+        if (typeof bd.toISOString === 'function') return bd.toISOString()
+        if (typeof bd.format === 'function') {
+          return bd.toISOString?.() ?? bd.format('YYYY-MM-DDTHH:mm:ss.SSS[Z]')
+        }
+        return ''
+      })())
+      formData.append('email', userData.email)
+      formData.append('phone', userData.phone)
+      formData.append('address', userData.address)
+      if (userData.profilePhoto) {
+        if (userData.profilePhoto instanceof File) {
+          formData.append('photo', userData.profilePhoto, userData.profilePhoto.name)
+        } else if (typeof userData.profilePhoto === 'string' && userData.profilePhoto.startsWith('data:')) {
+          const response = await fetch(userData.profilePhoto)
+          const blob = await response.blob()
+          formData.append('photo', blob, 'profile.png')
+        }
       }
-
-      const response = await registerMutation.mutateAsync(payload)
-
+      formData.append('password', hashedPassword)
+      const response = await authRegister(formData)
       message.success('Pendaftaran berhasil! Silakan cek email untuk verifikasi.')
       return { success: true, data: response }
-
     } catch (error: any) {
       registerError.value = error.message || 'Registration failed'
       message.error(registerError.value)
@@ -119,34 +121,18 @@ export const useAuthStore = defineStore('auth', () => {
   const logout = () => {
     clearAuth()
     message.success('Logout berhasil!')
-
-    // Redirect to login page
-    const router = useRouter()
-    router.push('/login')
+    window.location.href = '/login'
   }
 
   const checkAuthStatus = () => {
     const storedToken = localStorage.getItem('bullion_token')
-    if (storedToken) {
-      token.value = storedToken
-      // You might want to validate the token with the server here
-      // For now, we'll assume it's valid and set a default user
-      if (!user.value) {
-        setUser({
-          id: '1',
-          email: 'admin@example.com',
-          name: 'Admin User',
-          role: 'admin'
-        })
-      }
-    }
+    if (storedToken) token.value = storedToken
   }
 
   const initializeAuth = () => {
     checkAuthStatus()
   }
 
-  // Helper function to hash password
   const hashPassword = async (password: string): Promise<string> => {
     const encoder = new TextEncoder()
     const data = encoder.encode(password)
@@ -157,19 +143,16 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    // State
     user,
     token,
     isLoading,
     loginError,
     registerError,
 
-    // Computed
     isAuthenticated,
     isAdmin,
     userDisplayName,
 
-    // Actions
     login,
     register,
     logout,

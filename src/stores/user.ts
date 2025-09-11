@@ -2,10 +2,10 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import {
-  useAdminGetUsers,
-  useAdminGetUsersById,
-  useAdminPutUserById,
-  useAdminDeleteUserById
+  adminGetUsers,
+  adminGetUserById,
+  adminUpdateUser,
+  adminDeleteUser
 } from '@/services/admin/user.service'
 import type { User } from '@/types/user'
 
@@ -23,35 +23,28 @@ export interface UserFilters {
 }
 
 export const useUserStore = defineStore('users', () => {
-  // State
   const users = ref<User[]>([])
   const selectedUser = ref<User | null>(null)
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  // Pagination state
   const pagination = ref<PaginationState>({
     current: 1,
-    pageSize: 10,
+    pageSize: 3,
     total: 0
   })
 
-  // Filters state
   const filters = ref<UserFilters>({})
 
-  // Modal states
   const detailModalVisible = ref(false)
   const editModalVisible = ref(false)
+  const deleteModalVisible = ref(false)
   const createModalVisible = ref(false)
 
-  // Menu state
   const selectedKeys = ref<string[]>(['dashboard'])
 
-  // Computed
   const filteredUsers = computed(() => {
     let result = users.value
-
-    // Search filter
     if (filters.value.search) {
       const searchTerm = filters.value.search.toLowerCase()
       result = result.filter(user =>
@@ -60,17 +53,8 @@ export const useUserStore = defineStore('users', () => {
         user.account_id.toLowerCase().includes(searchTerm)
       )
     }
-
-    // Status filter
-    if (filters.value.status) {
-      result = result.filter(user => user.status === filters.value.status)
-    }
-
-    // Gender filter
-    if (filters.value.gender) {
-      result = result.filter(user => user.gender === filters.value.gender)
-    }
-
+    if (filters.value.status) result = result.filter(user => user.status === filters.value.status)
+    if (filters.value.gender) result = result.filter(user => user.gender === filters.value.gender)
     return result
   })
 
@@ -82,18 +66,15 @@ export const useUserStore = defineStore('users', () => {
 
   const totalFilteredUsers = computed(() => filteredUsers.value.length)
 
-  // Actions
   const fetchUsers = async (page: number = 1, size: number = 10) => {
     isLoading.value = true
     error.value = null
-
     try {
       const offset = (page - 1) * size
-      const { data: response } = await useAdminGetUsers(offset, size).refetch()
-
+      const response = await adminGetUsers(offset, size)
       if (response?.data) {
         const transformedUsers = response.data.map((user: any, index: number) => ({
-          id: user.id || `user-${index}`,
+          _id: user._id || `user-${index}`,
           account_id: user.account_id || `${20000 + index}`,
           first_name: user.first_name || '',
           last_name: user.last_name || '',
@@ -108,7 +89,6 @@ export const useUserStore = defineStore('users', () => {
           created_at: user.created_at || '',
           updated_at: user.updated_at || ''
         }))
-
         users.value = transformedUsers
         pagination.value.total = response.total || transformedUsers.length
         pagination.value.current = page
@@ -125,14 +105,12 @@ export const useUserStore = defineStore('users', () => {
   const fetchUserById = async (id: string) => {
     isLoading.value = true
     error.value = null
-
     try {
-      const { data: response } = await useAdminGetUsersById(id).refetch()
-
+      const response = await adminGetUserById(id)
       if (response?.data) {
         const user = response.data
         selectedUser.value = {
-          id: user.id,
+          _id: user.id,
           account_id: user.account_id,
           first_name: user.first_name,
           last_name: user.last_name,
@@ -161,10 +139,8 @@ export const useUserStore = defineStore('users', () => {
     error.value = null
 
     try {
-      const updateMutation = useAdminPutUserById()
-
-      // Prepare data with required fields for API
       const updateData = {
+        id: userData._id || id,
         first_name: userData.first_name || '',
         last_name: userData.last_name || '',
         gender: userData.gender || 'male',
@@ -173,22 +149,13 @@ export const useUserStore = defineStore('users', () => {
         phone: userData.phone || '',
         address: userData.address || ''
       }
-
-      await updateMutation.mutateAsync(updateData)
-
-      // Update local state
-      const userIndex = users.value.findIndex(u => u.id === id)
-      if (userIndex !== -1) {
-        users.value[userIndex] = { ...users.value[userIndex], ...userData }
-      }
-
-      if (selectedUser.value?.id === id) {
-        selectedUser.value = { ...selectedUser.value, ...userData }
-      }
-
+      await adminUpdateUser(updateData)
+      const userIndex = users.value.findIndex(u => u._id === id)
+      if (userIndex !== -1) users.value[userIndex] = { ...users.value[userIndex], ...userData }
+      if (selectedUser.value?._id === id) selectedUser.value = { ...selectedUser.value, ...userData }
+      fetchUsers(pagination.value.current, pagination.value.pageSize)
       message.success('User berhasil diupdate!')
       return { success: true }
-
     } catch (err: any) {
       error.value = err.message || 'Failed to update user'
       message.error(error.value)
@@ -201,24 +168,14 @@ export const useUserStore = defineStore('users', () => {
   const deleteUser = async (id: string) => {
     isLoading.value = true
     error.value = null
-
     try {
-      const deleteMutation = useAdminDeleteUserById()
-      await deleteMutation.mutateAsync(id)
-
-      // Remove from local state
-      users.value = users.value.filter(u => u.id !== id)
-
-      if (selectedUser.value?.id === id) {
-        selectedUser.value = null
-      }
-
-      // Update pagination total
+      await adminDeleteUser(id)
+      users.value = users.value.filter(u => u._id !== id)
+      if (selectedUser.value?._id === id) selectedUser.value = null
       pagination.value.total = Math.max(0, pagination.value.total - 1)
-
+      fetchUsers(pagination.value.current, pagination.value.pageSize)
       message.success('User berhasil dihapus!')
       return { success: true }
-
     } catch (err: any) {
       error.value = err.message || 'Failed to delete user'
       message.error(error.value)
@@ -238,7 +195,6 @@ export const useUserStore = defineStore('users', () => {
 
   const setFilters = (newFilters: Partial<UserFilters>) => {
     filters.value = { ...filters.value, ...newFilters }
-    // Reset to first page when filters change
     pagination.value.current = 1
   }
 
@@ -247,7 +203,6 @@ export const useUserStore = defineStore('users', () => {
     pagination.value.current = 1
   }
 
-  // Modal actions
   const openDetailModal = (user: User) => {
     selectedUser.value = user
     detailModalVisible.value = true
@@ -268,6 +223,16 @@ export const useUserStore = defineStore('users', () => {
     selectedUser.value = null
   }
 
+  const openDeleteModal = (user: User) => {
+    selectedUser.value = user
+    deleteModalVisible.value = true
+  }
+
+  const closeDeleteModal = () => {
+    deleteModalVisible.value = false
+    selectedUser.value = null
+  }
+
   const openCreateModal = () => {
     selectedUser.value = null
     createModalVisible.value = true
@@ -283,13 +248,11 @@ export const useUserStore = defineStore('users', () => {
     openEditModal(user)
   }
 
-  // Initialize store
   const initialize = () => {
     fetchUsers(pagination.value.current, pagination.value.pageSize)
   }
 
   return {
-    // State
     users,
     selectedUser,
     loading: isLoading,
@@ -298,15 +261,14 @@ export const useUserStore = defineStore('users', () => {
     filters,
     detailModalVisible,
     editModalVisible,
+    deleteModalVisible,
     createModalVisible,
     selectedKeys,
 
-    // Computed
     filteredUsers,
     paginatedUsers,
     totalFilteredUsers,
 
-    // Actions
     fetchUsers,
     fetchUserById,
     updateUser,
@@ -316,16 +278,16 @@ export const useUserStore = defineStore('users', () => {
     setFilters,
     clearFilters,
 
-    // Modal actions
     openDetailModal,
     closeDetailModal,
     openEditModal,
     closeEditModal,
+    openDeleteModal,
+    closeDeleteModal,
     openCreateModal,
     closeCreateModal,
     editFromDetail,
 
-    // Initialize
     initialize
   }
 })
