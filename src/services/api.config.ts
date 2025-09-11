@@ -1,5 +1,3 @@
-import { QueryClient } from "@tanstack/vue-query"
-
 export const BASE_API = import.meta.env.VITE_BASE_API
 
 export const baseHeaders = () => {
@@ -10,5 +8,3 @@ export const baseHeaders = () => {
     ...(token && { "Authorization": `Bearer ${token}` })
   }
 }
-
-export const query = new QueryClient()
