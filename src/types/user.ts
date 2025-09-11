@@ -1,5 +1,5 @@
 export interface User {
-  id: string
+  _id: string
   account_id: string
   first_name: string
   last_name: string
@@ -28,9 +28,17 @@ export interface UserEditModalProps {
   onSave: (userData: Partial<User>) => Promise<void>
 }
 
+export interface UserDeleteModalProps {
+  visible: boolean
+  user: User | null
+  onClose: () => void
+  onConfirm: (userId: string) => Promise<void>
+}
+
 export interface UserFormData {
   first_name: string
   last_name: string
+  name?: string
   email: string
   phone: string
   address: string

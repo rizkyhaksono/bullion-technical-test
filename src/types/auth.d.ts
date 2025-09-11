@@ -10,7 +10,7 @@ export interface RegistrationForm {
   address: string
   password: string
   confirmPassword: string
-  profilePhoto: string
+  profilePhoto: string | File
 }
 
 export interface LoginForm {
