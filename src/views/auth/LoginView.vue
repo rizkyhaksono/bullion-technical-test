@@ -73,20 +73,9 @@ const handleSubmit = async (values: any) => {
           <!-- Password Field -->
           <a-form-item label="Password" name="password">
             <a-input-password v-model:value="form.password" placeholder="Masukkan password" size="large"
-              :icon-render="(visible) => visible ? h(EyeOutlined) : h(EyeInvisibleOutlined)" />
+              :icon-render="(visible: boolean) => visible ? h(EyeOutlined) : h(EyeInvisibleOutlined)" />
           </a-form-item>
 
-          <!-- Remember Me and Forgot Password -->
-          <div class="flex items-center justify-between mb-6">
-            <a-checkbox v-model:checked="form.remember">
-              Ingat saya
-            </a-checkbox>
-            <a href="#" class="text-orange-600 hover:text-orange-500 font-medium">
-              Lupa password?
-            </a>
-          </div>
-
-          <!-- Submit Button -->
           <a-form-item class="mb-0">
             <a-button type="primary" html-type="submit" size="large" block :loading="authStore.isLoading" :style="{
               backgroundColor: '#FD5725',
@@ -96,7 +85,6 @@ const handleSubmit = async (values: any) => {
             </a-button>
           </a-form-item>
 
-          <!-- Register Link -->
           <div class="text-center mt-6">
             <span class="text-gray-600">Belum punya akun? </span>
             <router-link to="/" class="text-orange-600 hover:text-orange-500 font-medium">

@@ -22,7 +22,7 @@ const formRef = ref<FormInstance>()
 const form = reactive<RegistrationForm>({
   firstName: '',
   lastName: '',
-  gender: '',
+  gender: 'male',
   birthDate: null,
   email: '',
   phone: '',
@@ -34,6 +34,7 @@ const form = reactive<RegistrationForm>({
 
 const fileList = ref<UploadProps['fileList']>([])
 const imageUrl = ref<string>('')
+const selectedFile = ref<File | null>(null)
 
 const rules: Record<string, Rule[]> = {
   firstName: [
@@ -75,10 +76,9 @@ const rules: Record<string, Rule[]> = {
   ],
   password: [
     { required: true, message: 'Password wajib diisi', trigger: 'blur' },
-    { min: 8, message: 'Password minimal 8 karakter', trigger: 'blur' },
     {
-      pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/,
-      message: 'Password harus mengandung huruf besar, kecil, angka, dan simbol',
+      pattern: /^(?=.*[a-z])(?=.*\d)[A-Za-z\d]{7,}$/,
+      message: 'Password harus mengandung huruf kecil, dan angka',
       trigger: 'blur'
     }
   ],
@@ -107,17 +107,19 @@ const beforeUpload = (file: File) => {
     message.error('Ukuran file maksimal 10MB!')
     return false
   }
-
-  return false
+  return true
 }
 
 const handlePhotoChange = (info: any) => {
   if (info.file) {
     const file = info.file.originFileObj || info.file
+
+    selectedFile.value = file
+    form.profilePhoto = file
+
     const reader = new FileReader()
     reader.addEventListener('load', () => {
       imageUrl.value = reader.result as string
-      form.profilePhoto = reader.result as string
     })
     reader.readAsDataURL(file)
   }
@@ -135,7 +137,7 @@ const handleSubmit = async (values: any) => {
       address: values.address,
       password: values.password,
       confirmPassword: values.confirmPassword,
-      profilePhoto: form.profilePhoto
+      profilePhoto: selectedFile.value || (typeof form.profilePhoto === 'string' ? form.profilePhoto : '')
     })
 
     if (result.success) {
