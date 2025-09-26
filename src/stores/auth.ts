@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { message } from 'ant-design-vue'
 import { authLogin, authRegister } from '@/services/auth/auth.service'
 import type { RegistrationForm } from '@/types/auth'
+import { getCookie, setCookie, removeCookie } from '@/utils/cookies'
 
 export interface AuthUser {
   id: string
@@ -14,7 +15,7 @@ export interface AuthUser {
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
-  const token = ref<string | null>(localStorage.getItem('bullion_token'))
+  const token = ref<string | null>(getCookie('bullion_token'))
   const isLoading = ref(false)
   const loginError = ref<string | null>(null)
   const registerError = ref<string | null>(null)
@@ -25,7 +26,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   const setToken = (newToken: string) => {
     token.value = newToken
-    localStorage.setItem('bullion_token', newToken)
+    setCookie('bullion_token', newToken, {
+      expires: 7, // 7 days
+      secure: window.location.protocol === 'https:',
+      sameSite: 'lax'
+    })
   }
 
   const setUser = (userData: AuthUser) => {
@@ -35,7 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
   const clearAuth = () => {
     user.value = null
     token.value = null
-    localStorage.removeItem('bullion_token')
+    removeCookie('bullion_token')
   }
 
   const login = async (credentials: { email: string; password: string }) => {
@@ -107,7 +112,7 @@ export const useAuthStore = defineStore('auth', () => {
       }
       formData.append('password', hashedPassword)
       const response = await authRegister(formData)
-      message.success('Pendaftaran berhasil! Silakan cek email untuk verifikasi.')
+      message.success('Pendaftaran berhasil! Silakan login.')
       return { success: true, data: response }
     } catch (error: any) {
       registerError.value = error.message || 'Registration failed'
@@ -125,7 +130,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   const checkAuthStatus = () => {
-    const storedToken = localStorage.getItem('bullion_token')
+    const storedToken = getCookie('bullion_token')
     if (storedToken) token.value = storedToken
   }
 

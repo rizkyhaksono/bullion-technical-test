@@ -4,6 +4,7 @@ import RegisterView from '@/views/auth/RegisterView.vue'
 import AdminDashboardView from '@/views/admin/AdminDashboardView.vue'
 import NotFoundView from '@/views/not-found/NotFoundView.vue'
 import UserDashboardView from '@/views/user/UserDashboardView.vue'
+import { getCookie } from '@/utils/cookies'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -39,7 +40,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('bullion_token')
+  const token = getCookie('bullion_token')
 
   if (to.meta.requiresAuth && !token) {
     next('/login')

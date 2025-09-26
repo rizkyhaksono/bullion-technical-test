@@ -30,7 +30,7 @@ export const useUserStore = defineStore('users', () => {
 
   const pagination = ref<PaginationState>({
     current: 1,
-    pageSize: 3,
+    pageSize: 5,
     total: 0
   })
 

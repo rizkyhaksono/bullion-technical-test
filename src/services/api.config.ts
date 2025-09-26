@@ -1,7 +1,9 @@
+import { getCookie } from '@/utils/cookies'
+
 export const BASE_API = import.meta.env.VITE_BASE_API
 
 export const baseHeaders = () => {
-  const token = localStorage.getItem('bullion_token')
+  const token = getCookie('bullion_token')
   return {
     "Content-Type": "application/json",
     "Accept": "application/json",
