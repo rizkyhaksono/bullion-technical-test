@@ -10,7 +10,6 @@ import {
   LogoutOutlined,
   UserOutlined
 } from '@ant-design/icons-vue'
-import type { TableColumnsType, TableProps } from 'ant-design-vue'
 import { computed, onMounted } from 'vue'
 import { useAuthStore, useUserStore, useAppStore } from '@/stores'
 import dayjs from 'dayjs'
@@ -24,66 +23,6 @@ onMounted(() => {
   appStore.setPageTitle('User Aktif')
 })
 
-const columns: TableColumnsType = [
-  {
-    title: 'Account ID',
-    dataIndex: '_id',
-    key: '_id',
-    width: 120,
-    align: 'center'
-  },
-  {
-    title: 'Name',
-    dataIndex: 'name',
-    key: 'name',
-    width: 200
-  },
-  {
-    title: 'Date',
-    dataIndex: 'date_of_birth',
-    key: 'date_of_birth',
-    width: 120,
-    align: 'left'
-  },
-  {
-    title: 'Status',
-    dataIndex: 'status',
-    key: 'status',
-    width: 120,
-    align: 'center'
-  },
-  {
-    title: 'Action',
-    key: 'actions',
-    width: 150,
-    align: 'center',
-    fixed: 'right',
-  }
-]
-
-const paginationConfig = computed(() => ({
-  current: userStore.pagination.current,
-  pageSize: userStore.pagination.pageSize,
-  total: userStore.pagination.total,
-  showSizeChanger: true,
-  showQuickJumper: true,
-  showTotal: (total: number, range: [number, number]) =>
-    `${range[0]}-${range[1]} of ${total} items`,
-  pageSizeOptions: ['1', '3', '5', '10', '20', '50', '100']
-}))
-
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case 'registered':
-      return 'green'
-    case 'active':
-      return 'blue'
-    case 'inactive':
-      return 'red'
-    default:
-      return 'default'
-  }
-}
 
 const getStatusText = (status: string) => {
   switch (status) {
@@ -95,16 +34,6 @@ const getStatusText = (status: string) => {
       return 'Inactive'
     default:
       return 'Unknown'
-  }
-}
-
-const handleTableChange: TableProps['onChange'] = (pagination) => {
-  if (pagination?.current || pagination?.pageSize) {
-    userStore.setPagination({
-      current: pagination?.current || userStore.pagination.current,
-      pageSize: pagination?.pageSize || userStore.pagination.pageSize
-    })
-    userStore.fetchUsers(userStore.pagination.current, userStore.pagination.pageSize)
   }
 }
 
@@ -139,6 +68,54 @@ const handleDeleteUser = async (userId: string) => {
 
 const handleLogout = () => {
   authStore.logout()
+}
+
+const totalPages = computed(() =>
+  Math.ceil(userStore.pagination.total / userStore.pagination.pageSize)
+)
+
+const visiblePages = computed(() => {
+  const current = userStore.pagination.current
+  const total = totalPages.value
+  const pages = []
+
+  if (total <= 5) {
+    for (let i = 1; i <= total; i++) {
+      pages.push(i)
+    }
+  } else if (current <= 3) {
+    pages.push(1, 2, 3, 4, 5)
+  } else if (current >= total - 2) {
+    for (let i = total - 4; i <= total; i++) {
+      pages.push(i)
+    }
+  } else {
+    for (let i = current - 2; i <= current + 2; i++) {
+      pages.push(i)
+    }
+  }
+
+  return pages
+})
+
+const goToPage = (page: number) => {
+  userStore.setPagination({
+    current: page,
+    pageSize: userStore.pagination.pageSize
+  })
+  userStore.fetchUsers(page, userStore.pagination.pageSize)
+}
+
+const goToPreviousPage = () => {
+  if (userStore.pagination.current > 1) {
+    goToPage(userStore.pagination.current - 1)
+  }
+}
+
+const goToNextPage = () => {
+  if (userStore.pagination.current < totalPages.value) {
+    goToPage(userStore.pagination.current + 1)
+  }
 }
 </script>
 
@@ -188,51 +165,96 @@ const handleLogout = () => {
           </div>
 
           <div class="p-6">
-            <a-table :columns="columns" :data-source="userStore.users" :loading="userStore.loading"
-              :pagination="paginationConfig" class="ant-table-striped" @change="handleTableChange" row-key="id"
-              size="middle">
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'account_id'">
-                  <span class="font-mono text-sm">#{{ record.account_id }}</span>
-                </template>
+            <!-- Loading State -->
+            <div v-if="userStore.loading" class="flex justify-center items-center py-12">
+              <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+            </div>
 
-                <template v-else-if="column.key === 'date_of_birth'">
-                  <span>{{ dayjs(record.date_of_birth).format('DD/MM/YYYY') }}</span>
-                </template>
+            <!-- Custom Table -->
+            <div v-else class="overflow-hidden">
+              <table class="w-full">
+                <thead>
+                  <tr class="bg-gray-50 border-b border-gray-200">
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700 w-32">Account ID</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Name</th>
+                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700 w-32">Date</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold text-gray-700 w-32">Status</th>
+                    <th class="px-6 py-4 text-center text-sm font-semibold text-gray-700 w-40">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-100">
+                  <tr v-for="(user, index) in userStore.users" :key="user._id"
+                    :class="index % 2 === 0 ? 'bg-white' : 'bg-red-50'">
+                    <td class="px-6 py-4 text-sm font-mono text-gray-900">
+                      #{{ user.account_id }}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                      {{ user.name }}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                      {{ dayjs(user.date_of_birth).format('DD/MM/YYYY') }}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                      <span
+                        class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        {{ getStatusText(user.status) }}
+                      </span>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                      <div class="flex items-center justify-center gap-4">
+                        <button @click="handleView(user)"
+                          class="inline-flex items-center text-orange-600 hover:text-orange-700 text-sm font-medium">
+                          <EyeOutlined class="w-4 h-4 mr-1" />
+                          Lihat
+                        </button>
+                        <button @click="handleEdit(user)"
+                          class="inline-flex items-center text-orange-600 hover:text-orange-700 text-sm font-medium">
+                          <EditOutlined class="w-4 h-4 mr-1" />
+                          Edit
+                        </button>
+                        <button @click="handleDelete(user)"
+                          class="inline-flex items-center text-red-600 hover:text-red-700 text-sm font-medium">
+                          <DeleteOutlined class="w-4 h-4 mr-1" />
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
 
-                <template v-else-if="column.key === 'status'">
-                  <a-tag :color="getStatusColor(record.status)" class="px-3 py-1 rounded-full">
-                    {{ getStatusText(record.status) }}
-                  </a-tag>
-                </template>
+              <!-- Custom Pagination -->
+              <div class="flex items-center justify-between px-6 py-4 bg-white border-t border-gray-200">
+                <div class="text-sm text-gray-500">
+                  {{ ((userStore.pagination.current - 1) * userStore.pagination.pageSize) + 1 }}-{{
+                    Math.min(userStore.pagination.current * userStore.pagination.pageSize, userStore.pagination.total) }}
+                  of
+                  {{ userStore.pagination.total }} items
+                </div>
+                <div class="flex items-center space-x-2">
+                  <button @click="goToPreviousPage" :disabled="userStore.pagination.current <= 1"
+                    class="px-3 py-1 text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Previous
+                  </button>
 
-                <template v-else-if="column.key === 'actions'">
-                  <div class="flex items-center space-x-2">
-                    <a-button type="text" size="small" class="text-orange-600 hover:text-orange-700 hover:bg-orange-50"
-                      @click="handleView(record)">
-                      <template #icon>
-                        <EyeOutlined />
-                      </template>
-                      Lihat
-                    </a-button>
-                    <a-button type="text" size="small" class="text-orange-600 hover:text-orange-700 hover:bg-orange-50"
-                      @click="handleEdit(record)">
-                      <template #icon>
-                        <EditOutlined />
-                      </template>
-                      Edit
-                    </a-button>
-                    <a-button type="text" size="small" class="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      @click="handleDelete(record)">
-                      <template #icon>
-                        <DeleteOutlined />
-                      </template>
-                      Delete
-                    </a-button>
+                  <div class="flex items-center space-x-1">
+                    <button v-for="page in visiblePages" :key="page" @click="goToPage(page)" :class="[
+                      'px-3 py-1 text-sm rounded',
+                      page === userStore.pagination.current
+                        ? 'bg-orange-500 text-white'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    ]">
+                      {{ page }}
+                    </button>
                   </div>
-                </template>
-              </template>
-            </a-table>
+
+                  <button @click="goToNextPage" :disabled="userStore.pagination.current >= totalPages"
+                    class="px-3 py-1 text-sm text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
